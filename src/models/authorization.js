@@ -60,6 +60,10 @@ function filterOutput(user, feature, resource) {
       phone: resource.phone,
       cnh_category: resource.cnh_category,
       instructor_credential: resource.instructor_credential,
+      lesson_price: resource.lesson_price,
+      service_city: resource.service_city,
+      service_neighborhood: resource.service_neighborhood,
+      description: resource.description,
       created_at: resource.created_at,
     };
   }

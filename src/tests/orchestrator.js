@@ -76,6 +76,10 @@ async function createUser(userObject) {
     cnh: userObject?.cnh || faker.string.numeric(11),
     cnh_category: userObject?.cnh_category || "B",
     crv: userObject?.crv || faker.string.numeric(17),
+    lesson_price: userObject?.lesson_price,
+    service_city: userObject?.service_city,
+    service_neighborhood: userObject?.service_neighborhood,
+    description: userObject?.description,
   });
 }
 
