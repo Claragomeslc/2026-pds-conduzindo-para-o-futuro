@@ -66,7 +66,8 @@ CREATE TABLE instrutores (
     biografia TEXT,                                        -- RF17 (descrição)
     especialidade VARCHAR(150),
     preco_aula DECIMAL(10,2) NOT NULL DEFAULT 0.00,        -- RF15
-    regiao_atendimento VARCHAR(150),                       -- RF16
+    cidade_atendimento VARCHAR(100),                       -- RF16, RF22
+    bairro_atendimento VARCHAR(100),                       -- RF16, RF22                      -- RF16
     whatsapp VARCHAR(20),                                  -- RF14, RF18
     avaliacao_media DECIMAL(3,2) NOT NULL DEFAULT 0.00,    -- RF21
     CONSTRAINT fk_instrutor_usuario
@@ -77,7 +78,8 @@ CREATE TABLE instrutores (
     CONSTRAINT chk_preco_aula CHECK (preco_aula >= 0)
 );
 
-CREATE INDEX idx_instrutores_regiao ON instrutores(regiao_atendimento); -- RF22
+CREATE INDEX idx_instrutores_cidade ON instrutores(cidade_atendimento); -- RF22
+CREATE INDEX idx_instrutores_bairro ON instrutores(bairro_atendimento); -- RF22
 CREATE INDEX idx_instrutores_preco  ON instrutores(preco_aula);         -- RF22
 
 CREATE TABLE administradores (
