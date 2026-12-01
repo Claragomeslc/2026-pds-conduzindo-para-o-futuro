@@ -2,6 +2,7 @@ import { createRouter } from "next-connect";
 import controller from "infra/controller.js";
 import user from "models/user.js";
 import appointment from "models/appointment.js";
+import notification from "models/notification.js";
 import { ForbiddenError } from "infra/errors.js";
 
 export default createRouter()
@@ -47,6 +48,12 @@ async function postHandler(request, response) {
     userStudentTryingToPost.id,
     inputValues,
   );
+
+    await notification.sendAppointmentConfirmation(
+      newAppointment,
+      userStudentTryingToPost,
+      targetUserInstructor,
+    );
 
   return response.status(201).json(newAppointment);
 }
