@@ -97,6 +97,7 @@ describe("GET /api/v1/appointments/[appointment_id]", () => {
         canceled_at: null,
         canceled_by: null,
         canceled_reason: null,
+        reminder_sent_at: null,
       });
 
       expect(uuidVersion(responseBody.id)).toBe(4);

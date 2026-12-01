@@ -378,11 +378,57 @@ async function queryAll(userId, inputParams) {
   };
 }
 
+// RF13: aulas pagas que começam nas próximas 24 horas e ainda não tiveram lembrete.
+async function findDueForReminder() {
+  const results = await database.query({
+    text: `
+      SELECT
+        *
+      FROM
+        appointments
+      WHERE
+        status = 'booked'
+        AND reminder_sent_at IS NULL
+        AND starts_at > NOW()
+        AND starts_at <= NOW() + interval '24 hours'
+      ORDER BY
+        starts_at ASC
+      ;`,
+  });
+
+  return results.rows;
+}
+
+// Marca o lembrete como enviado. A condição "reminder_sent_at IS NULL" faz com
+// que só uma chamada consiga marcar a mesma aula, evitando lembrete repetido.
+// Devolve null se a aula já estava marcada.
+async function markReminderSent(appointmentId) {
+  const results = await database.query({
+    text: `
+      UPDATE
+        appointments
+      SET
+        reminder_sent_at = timezone('utc', now()),
+        updated_at = timezone('utc', now())
+      WHERE
+        id = $1
+        AND reminder_sent_at IS NULL
+      RETURNING
+        *
+      ;`,
+    values: [appointmentId],
+  });
+
+  return results.rows[0] || null;
+}
+
 const appointment = {
   findOneById,
   create,
   update,
   queryAll,
+  findDueForReminder,
+  markReminderSent,
 };
 
 export default appointment;

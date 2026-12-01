@@ -111,6 +111,7 @@ describe("PATCH /api/v1/appointments/[appointment_id]", () => {
         canceled_at: null,
         canceled_by: null,
         canceled_reason: null,
+        reminder_sent_at: null,
       });
 
       expect(uuidVersion(responseBody.id)).toBe(4);
@@ -178,6 +179,7 @@ describe("PATCH /api/v1/appointments/[appointment_id]", () => {
         canceled_at: null,
         canceled_by: null,
         canceled_reason: null,
+        reminder_sent_at: null,
       });
 
       expect(uuidVersion(responseBody.id)).toBe(4);
@@ -243,6 +245,7 @@ describe("PATCH /api/v1/appointments/[appointment_id]", () => {
         canceled_at: null,
         canceled_by: null,
         canceled_reason: null,
+        reminder_sent_at: null,
       });
 
       expect(uuidVersion(responseBody.id)).toBe(4);
@@ -311,6 +314,7 @@ describe("PATCH /api/v1/appointments/[appointment_id]", () => {
         canceled_at: null,
         canceled_by: null,
         canceled_reason: null,
+        reminder_sent_at: null,
       });
 
       expect(uuidVersion(responseBody.id)).toBe(4);
@@ -377,6 +381,7 @@ describe("PATCH /api/v1/appointments/[appointment_id]", () => {
         canceled_at: responseBody.canceled_at,
         canceled_by: createdUserStudent.id,
         canceled_reason: `Motivo para cancelamento feito pelo aluno ${createdUserStudent.id}`,
+        reminder_sent_at: null,
       });
 
       expect(uuidVersion(responseBody.id)).toBe(4);
@@ -446,6 +451,7 @@ describe("PATCH /api/v1/appointments/[appointment_id]", () => {
         canceled_at: responseBody.canceled_at,
         canceled_by: createdUserInstructor.id,
         canceled_reason: `Motivo para cancelamento feito pelo instrutor ${createdUserInstructor.id}`,
+        reminder_sent_at: null,
       });
 
       expect(uuidVersion(responseBody.id)).toBe(4);
