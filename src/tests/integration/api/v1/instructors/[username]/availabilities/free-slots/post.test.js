@@ -125,9 +125,9 @@ describe("POST /api/v1/instructors/[username]/availabilities/free-slots", () => 
       );
       expect(before.response.status).toBe(200);
       expect(before.responseBody.total).toBe(1);
-      expect(new Date(before.responseBody.slots[0].starts_at).toISOString()).toBe(
-        new Date(startsAt).toISOString(),
-      );
+      expect(
+        new Date(before.responseBody.slots[0].starts_at).toISOString(),
+      ).toBe(new Date(startsAt).toISOString());
 
       // 2) Depois de agendar: o horário some
       const createdAppointment = await orchestrator.createAppointment({

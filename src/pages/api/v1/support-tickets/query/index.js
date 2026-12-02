@@ -25,7 +25,8 @@ async function postHandler(request, response) {
   } else {
     throw new ForbiddenError({
       message: "Você não possui permissão para buscar chamados.",
-      action: "Verifique se você possui a feature necessária para buscar chamados.",
+      action:
+        "Verifique se você possui a feature necessária para buscar chamados.",
     });
   }
 

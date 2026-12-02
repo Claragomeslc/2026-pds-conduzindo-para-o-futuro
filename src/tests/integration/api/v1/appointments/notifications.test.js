@@ -22,7 +22,9 @@ async function findEmailsSentTo(emailAddress) {
   const result = [];
 
   for (const message of messagesToAddress) {
-    const textResponse = await fetch(`${emailHttpUrl}/messages/${message.id}.plain`);
+    const textResponse = await fetch(
+      `${emailHttpUrl}/messages/${message.id}.plain`,
+    );
     const text = await textResponse.text();
     result.push({ ...message, text });
   }

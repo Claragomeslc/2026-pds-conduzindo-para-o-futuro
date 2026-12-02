@@ -102,11 +102,14 @@ async function update(appointmentId, userId, inputValues) {
         });
       }
       const hoursUntilClass =
-        (new Date(currentAppointment.starts_at) - new Date()) / (1000 * 60 * 60);
+        (new Date(currentAppointment.starts_at) - new Date()) /
+        (1000 * 60 * 60);
       if (hoursUntilClass < 48) {
         throw new ValidationError({
-          message: "O cancelamento só é permitido com 48 horas de antecedência.",
-          action: "Verifique se faltam pelo menos 48 horas para o início da aula.",
+          message:
+            "O cancelamento só é permitido com 48 horas de antecedência.",
+          action:
+            "Verifique se faltam pelo menos 48 horas para o início da aula.",
         });
       }
 
@@ -118,7 +121,8 @@ async function update(appointmentId, userId, inputValues) {
   const appointmentWithNewValues = { ...currentAppointment, ...inputValues };
 
   // RNF07: se o horário mudou, confere se não cruza com outra aula do instrutor
-  const changesSchedule = "starts_at" in inputValues || "ends_at" in inputValues;
+  const changesSchedule =
+    "starts_at" in inputValues || "ends_at" in inputValues;
   if (changesSchedule && appointmentWithNewValues.status !== "canceled") {
     await validateNoOverlap(
       appointmentWithNewValues.instructor_id,
@@ -342,7 +346,10 @@ async function queryAll(userId, inputParams) {
     const direction = String(sort[chave]).toUpperCase();
     const allowedFields = ["starts_at", "ends_at"];
 
-    if (!allowedFields.includes(chave) || !["ASC", "DESC"].includes(direction)) {
+    if (
+      !allowedFields.includes(chave) ||
+      !["ASC", "DESC"].includes(direction)
+    ) {
       throw new ValidationError({
         message: "O campo ou a direção de ordenação informados são inválidos.",
         action: "Utilize um dos campos de ordenação permitidos e ASC ou DESC.",

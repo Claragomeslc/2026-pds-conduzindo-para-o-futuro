@@ -15,7 +15,7 @@ const availableFeatures = [
 
   // ACTIVATION_TOKEN
   "read:activation_token",
-  
+
   // RECOVERY_TOKEN
   "create:recovery_token",
   "update:recovery_token",

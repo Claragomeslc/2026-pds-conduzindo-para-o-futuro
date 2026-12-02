@@ -49,11 +49,11 @@ async function postHandler(request, response) {
     inputValues,
   );
 
-    await notification.sendAppointmentConfirmation(
-      newAppointment,
-      userStudentTryingToPost,
-      targetUserInstructor,
-    );
+  await notification.sendAppointmentConfirmation(
+    newAppointment,
+    userStudentTryingToPost,
+    targetUserInstructor,
+  );
 
   return response.status(201).json(newAppointment);
 }

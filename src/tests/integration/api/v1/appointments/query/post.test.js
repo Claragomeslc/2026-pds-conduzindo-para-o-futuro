@@ -481,9 +481,11 @@ describe("POST /api/v1/appointments/query", () => {
       });
       await orchestrator.activateUser(createdUserStudent2);
 
-           // horário diferente da aula 1, para não conflitar com o mesmo instrutor
+      // horário diferente da aula 1, para não conflitar com o mesmo instrutor
       const secondAppointmentStartsAt = new Date();
-      secondAppointmentStartsAt.setDate(secondAppointmentStartsAt.getDate() + 6);
+      secondAppointmentStartsAt.setDate(
+        secondAppointmentStartsAt.getDate() + 6,
+      );
       secondAppointmentStartsAt.setHours(10, 0, 0, 0);
 
       const secondAppointmentEndsAt = new Date(secondAppointmentStartsAt);

@@ -13,7 +13,10 @@ async function patchHandler(request, response) {
   const recoveryTokenId = request.query.token_id;
   const userInputValues = request.body;
 
-  if (!userInputValues?.password || typeof userInputValues.password !== "string") {
+  if (
+    !userInputValues?.password ||
+    typeof userInputValues.password !== "string"
+  ) {
     throw new ValidationError({
       message: "A nova senha é obrigatória.",
       action: "Informe a nova senha para a sua conta.",

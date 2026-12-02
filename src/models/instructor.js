@@ -195,7 +195,8 @@ async function queryFreeSlots(instructorId, from, to) {
   ) {
     throw new ValidationError({
       message: "O período informado é inválido.",
-      action: "Informe as datas no formato AAAA-MM-DD, com início antes do fim.",
+      action:
+        "Informe as datas no formato AAAA-MM-DD, com início antes do fim.",
     });
   }
 

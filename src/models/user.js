@@ -464,7 +464,7 @@ async function queryAll(userInputParams) {
     countValues.push(filters.fullname);
     sqlQuery += ` AND unaccent(fullname) ILIKE unaccent('%'||$${values.length}||'%')`;
   }
-   if (filters.service_city) {
+  if (filters.service_city) {
     values.push(filters.service_city);
     countValues.push(filters.service_city);
     sqlQuery += ` AND LOWER(unaccent(TRIM(service_city))) = LOWER(unaccent(TRIM($${values.length}))) `;
@@ -508,8 +508,10 @@ async function queryAll(userInputParams) {
         !["ASC", "DESC"].includes(upperDirection)
       ) {
         throw new ValidationError({
-          message: "O campo ou a direção de ordenação informados são inválidos.",
-          action: "Utilize um dos campos de ordenação permitidos e ASC ou DESC.",
+          message:
+            "O campo ou a direção de ordenação informados são inválidos.",
+          action:
+            "Utilize um dos campos de ordenação permitidos e ASC ou DESC.",
         });
       }
 

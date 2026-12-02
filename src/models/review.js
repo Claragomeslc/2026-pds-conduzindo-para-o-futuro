@@ -137,10 +137,13 @@ async function queryAll(userId, inputParams) {
   const sort = inputParams.sort || {};
   const sortFields = [];
   Object.keys(sort).forEach((chave) => {
-        const direction = String(sort[chave]).toUpperCase();
+    const direction = String(sort[chave]).toUpperCase();
     const allowedFields = ["created_at", "rating"];
 
-    if (!allowedFields.includes(chave) || !["ASC", "DESC"].includes(direction)) {
+    if (
+      !allowedFields.includes(chave) ||
+      !["ASC", "DESC"].includes(direction)
+    ) {
       throw new ValidationError({
         message: "O campo ou a direção de ordenação informados são inválidos.",
         action: "Utilize um dos campos de ordenação permitidos e ASC ou DESC.",

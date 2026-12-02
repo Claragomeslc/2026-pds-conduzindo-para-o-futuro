@@ -110,9 +110,7 @@ describe("POST /api/v1/users/query (filtros por cidade, bairro e preço)", () =>
 
     expect(byAguaVerde.response.status).toBe(200);
     expect(byAguaVerde.responseBody.total).toBe(1);
-    expect(byAguaVerde.responseBody.users[0].username).toBe(
-      aguaVerde.username,
-    );
+    expect(byAguaVerde.responseBody.users[0].username).toBe(aguaVerde.username);
   });
 
   test("Filtrando por faixa de preço", async () => {
