@@ -1,3 +1,4 @@
+import { Button, Stack } from "@primer/react";
 import DefaultLayout from "interface/DefaultLayout";
 
 function Home() {
@@ -13,6 +14,12 @@ function Home() {
         🚌 Buscando conectar instrutores a alunos que tem interesse em ter aulas
         de direção! 🚚
       </h3>
+
+      <Stack direction="horizontal" gap="normal">
+        <Button as="a" href="/instrutores" variant="primary">
+          Encontrar instrutores
+        </Button>
+      </Stack>
     </DefaultLayout>
   );
 }
