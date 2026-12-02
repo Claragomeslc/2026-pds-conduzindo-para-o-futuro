@@ -2,6 +2,7 @@ import { createRouter } from "next-connect";
 import controller from "infra/controller.js";
 import user from "models/user.js";
 import supportTicket from "models/support-ticket.js";
+import notification from "models/notification.js";
 import { ForbiddenError } from "infra/errors.js";
 
 export default createRouter()
@@ -23,10 +24,10 @@ async function postHandler(request, response) {
     });
   }
 
+  let targetUserReported = null;
+
   if (inputValues.type === "report" && inputValues.reported_user_id) {
-    const targetUserReported = await user.findOneById(
-      inputValues.reported_user_id,
-    );
+    targetUserReported = await user.findOneById(inputValues.reported_user_id);
 
     if (
       userTryingToPost.role === "student" &&
@@ -52,6 +53,12 @@ async function postHandler(request, response) {
   const newTicket = await supportTicket.create(
     userTryingToPost.id,
     inputValues,
+  );
+
+  await notification.sendSupportTicketAlert(
+    newTicket,
+    userTryingToPost,
+    targetUserReported,
   );
 
   return response.status(201).json(newTicket);
