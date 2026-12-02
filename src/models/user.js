@@ -454,6 +454,11 @@ async function queryAll(userInputParams) {
     countValues.push(filters.role);
     sqlQuery += ` AND role = $${values.length} `;
   }
+  if (filters.username) {
+    values.push(filters.username);
+    countValues.push(filters.username);
+    sqlQuery += ` AND LOWER(username) = LOWER($${values.length}) `;
+  }
   if (filters.cnh_category) {
     values.push(filters.cnh_category);
     countValues.push(filters.cnh_category);

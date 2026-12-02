@@ -8,6 +8,7 @@ const availableFeatures = [
   "update:user",
   "update:user:others",
   "query:user:instructor",
+  "query:user:student",
 
   // SESSION
   "create:session",
@@ -60,6 +61,7 @@ function filterOutput(user, feature, resource) {
       id: resource.id,
       fullname: resource.fullname,
       username: resource.username,
+      role: resource.role,
       email: resource.email,
       phone: resource.phone,
       cnh_category: resource.cnh_category,
@@ -69,6 +71,17 @@ function filterOutput(user, feature, resource) {
       service_neighborhood: resource.service_neighborhood,
       description: resource.description,
       created_at: resource.created_at,
+    };
+  }
+
+  // Alunos (e demais perfis) na busca: só os dados necessários para as
+  // telas, sem e-mail, telefone, CPF, data de nascimento nem CNH (LGPD).
+  if (feature === "query:user:student") {
+    return {
+      id: resource.id,
+      username: resource.username,
+      fullname: resource.fullname,
+      role: resource.role,
     };
   }
 
