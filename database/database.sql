@@ -67,7 +67,7 @@ CREATE TABLE instrutores (
     especialidade VARCHAR(150),
     preco_aula DECIMAL(10,2) NOT NULL DEFAULT 0.00,        -- RF15
     cidade_atendimento VARCHAR(100),                       -- RF16, RF22
-    bairro_atendimento VARCHAR(100),                       -- RF16, RF22                      -- RF16
+    bairro_atendimento VARCHAR(100),                       -- RF16, RF22                      
     whatsapp VARCHAR(20),                                  -- RF14, RF18
     avaliacao_media DECIMAL(3,2) NOT NULL DEFAULT 0.00,    -- RF21
     CONSTRAINT fk_instrutor_usuario
@@ -187,6 +187,7 @@ CREATE TABLE agendamentos (
     horario_inicio TIME NOT NULL,
     horario_fim TIME NOT NULL,
     status status_agendamento_enum NOT NULL DEFAULT 'PENDENTE',
+    lembrete_enviado_em TIMESTAMP NULL,
     data_criacao TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     cancelado_por INT NULL,                   -- RF09, RF10: quem cancelou
     data_cancelamento TIMESTAMP NULL,
