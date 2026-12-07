@@ -10,15 +10,19 @@ export default createRouter()
 
 async function postHandler(request, response) {
   const userTryingToQuery = request.context.user;
-  const userInputParams = request.body;
+  const userInputParams = request.body || {};
   const results = await user.queryAll(userInputParams);
 
   const users = [];
   if (results?.users?.length > 0) {
     results.users.forEach((user) => {
+      const outputFeature =
+        user.role === "instructor"
+          ? "query:user:instructor"
+          : "query:user:student";
       const secureOutputValues = authorization.filterOutput(
         userTryingToQuery,
-        "query:user:instructor",
+        outputFeature,
         user,
       );
       users.push(secureOutputValues);

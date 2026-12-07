@@ -1,4 +1,5 @@
 import { Banner } from "@primer/react";
+import NextLink from "next/link";
 import DefaultLayout from "interface/DefaultLayout";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
@@ -72,7 +73,9 @@ export default function ActivateUserPage() {
           <Banner.Description>
             Você já pode fazer o login com seu e-mail e senha.
           </Banner.Description>
-          <Banner.PrimaryAction href="/login">Login</Banner.PrimaryAction>
+          <Banner.PrimaryAction as={NextLink} href="/login">
+            Login
+          </Banner.PrimaryAction>
         </Banner>
       )}
       {activationStatus === "failure" && (

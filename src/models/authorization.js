@@ -8,6 +8,7 @@ const availableFeatures = [
   "update:user",
   "update:user:others",
   "query:user:instructor",
+  "query:user:student",
 
   // SESSION
   "create:session",
@@ -15,6 +16,10 @@ const availableFeatures = [
 
   // ACTIVATION_TOKEN
   "read:activation_token",
+
+  // RECOVERY_TOKEN
+  "create:recovery_token",
+  "update:recovery_token",
 
   // MIGRATION
   "create:migration",
@@ -52,8 +57,32 @@ function filterOutput(user, feature, resource) {
   validateResource(resource);
 
   if (feature === "query:user:instructor") {
-    delete resource.password;
-    return resource;
+    return {
+      id: resource.id,
+      fullname: resource.fullname,
+      username: resource.username,
+      role: resource.role,
+      email: resource.email,
+      phone: resource.phone,
+      cnh_category: resource.cnh_category,
+      instructor_credential: resource.instructor_credential,
+      lesson_price: resource.lesson_price,
+      service_city: resource.service_city,
+      service_neighborhood: resource.service_neighborhood,
+      description: resource.description,
+      created_at: resource.created_at,
+    };
+  }
+
+  // Alunos (e demais perfis) na busca: só os dados necessários para as
+  // telas, sem e-mail, telefone, CPF, data de nascimento nem CNH (LGPD).
+  if (feature === "query:user:student") {
+    return {
+      id: resource.id,
+      username: resource.username,
+      fullname: resource.fullname,
+      role: resource.role,
+    };
   }
 
   if (feature === "read:user") {

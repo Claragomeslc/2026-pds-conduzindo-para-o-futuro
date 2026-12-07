@@ -17,9 +17,6 @@ function Menu() {
       <Header.Item full>
         <Header.Link href="/">Conduzindo Para O Futuro</Header.Link>
       </Header.Item>
-      <Header.Item>
-        <Header.Link href="/habilitacao">Habilitação</Header.Link>
-      </Header.Item>
 
       {!user && (
         <>

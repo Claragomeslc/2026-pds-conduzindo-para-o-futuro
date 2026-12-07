@@ -40,6 +40,13 @@ async function create(studentId, inputValues) {
 
   inputValues.day_of_week = getDayOfWeek(inputValues.starts_at);
 
+  // RNF07: o instrutor não pode ter duas aulas em horários que se cruzam
+  await validateNoOverlap(
+    inputValues.instructor_id,
+    inputValues.starts_at,
+    inputValues.ends_at,
+  );
+
   const newAppointment = await runInsertQuery(inputValues);
 
   return newAppointment;
@@ -94,22 +101,36 @@ async function update(appointmentId, userId, inputValues) {
           action: "Verifique se o motivo para cancelamento está preenchido.",
         });
       }
-      // RF09 e RF10: só pode cancelar com pelo menos 48 horas de antecedência
       const hoursUntilClass =
-        (new Date(currentAppointment.starts_at) - new Date()) / 1000 / 60 / 60;
+        (new Date(currentAppointment.starts_at) - new Date()) /
+        (1000 * 60 * 60);
       if (hoursUntilClass < 48) {
         throw new ValidationError({
           message:
-            "A aula só pode ser cancelada com pelo menos 48 horas de antecedência.",
-          action: "Entre em contato com o instrutor ou com o aluno.",
+            "O cancelamento só é permitido com 48 horas de antecedência.",
+          action:
+            "Verifique se faltam pelo menos 48 horas para o início da aula.",
         });
       }
+
       inputValues.canceled_at = new Date().toISOString();
       inputValues.canceled_by = userId;
     }
   }
 
   const appointmentWithNewValues = { ...currentAppointment, ...inputValues };
+
+  // RNF07: se o horário mudou, confere se não cruza com outra aula do instrutor
+  const changesSchedule =
+    "starts_at" in inputValues || "ends_at" in inputValues;
+  if (changesSchedule && appointmentWithNewValues.status !== "canceled") {
+    await validateNoOverlap(
+      appointmentWithNewValues.instructor_id,
+      appointmentWithNewValues.starts_at,
+      appointmentWithNewValues.ends_at,
+      appointmentId,
+    );
+  }
 
   const updatedAppointment = await runUpdateQuery(appointmentWithNewValues);
   return updatedAppointment;
@@ -160,6 +181,42 @@ async function update(appointmentId, userId, inputValues) {
       ],
     });
     return results.rows[0];
+  }
+}
+
+// Verifica se o instrutor já tem uma aula (que não esteja cancelada ou livre)
+// cujo horário se cruza com o intervalo informado.
+// Aulas coladas (uma termina quando a outra começa) são permitidas.
+// ignoreId serve para o update não comparar a aula com ela mesma.
+async function validateNoOverlap(
+  instructorId,
+  startsAt,
+  endsAt,
+  ignoreId = null,
+) {
+  const results = await database.query({
+    text: `
+      SELECT
+        id
+      FROM
+        appointments
+      WHERE
+        instructor_id = $1
+        AND status NOT IN ('canceled', 'free')
+        AND starts_at < $3
+        AND ends_at > $2
+        AND ($4::uuid IS NULL OR id <> $4)
+      LIMIT
+        1
+      ;`,
+    values: [instructorId, startsAt, endsAt, ignoreId],
+  });
+
+  if (results.rowCount > 0) {
+    throw new ValidationError({
+      message: "O instrutor já possui uma aula agendada neste horário.",
+      action: "Escolha outro horário para o agendamento.",
+    });
   }
 }
 
@@ -286,7 +343,20 @@ async function queryAll(userId, inputParams) {
   const sort = inputParams.sort || {};
   const sortFields = [];
   Object.keys(sort).forEach((chave) => {
-    sortFields.push(`${chave} ${sort[chave].toUpperCase()}`);
+    const direction = String(sort[chave]).toUpperCase();
+    const allowedFields = ["starts_at", "ends_at"];
+
+    if (
+      !allowedFields.includes(chave) ||
+      !["ASC", "DESC"].includes(direction)
+    ) {
+      throw new ValidationError({
+        message: "O campo ou a direção de ordenação informados são inválidos.",
+        action: "Utilize um dos campos de ordenação permitidos e ASC ou DESC.",
+      });
+    }
+
+    sortFields.push(`${chave} ${direction}`);
   });
   if (sortFields.length > 0) {
     sqlSort += ` ORDER BY ${sortFields.join(", ")} `;
@@ -315,11 +385,57 @@ async function queryAll(userId, inputParams) {
   };
 }
 
+// RF13: aulas pagas que começam nas próximas 24 horas e ainda não tiveram lembrete.
+async function findDueForReminder() {
+  const results = await database.query({
+    text: `
+      SELECT
+        *
+      FROM
+        appointments
+      WHERE
+        status = 'booked'
+        AND reminder_sent_at IS NULL
+        AND starts_at > NOW()
+        AND starts_at <= NOW() + interval '24 hours'
+      ORDER BY
+        starts_at ASC
+      ;`,
+  });
+
+  return results.rows;
+}
+
+// Marca o lembrete como enviado. A condição "reminder_sent_at IS NULL" faz com
+// que só uma chamada consiga marcar a mesma aula, evitando lembrete repetido.
+// Devolve null se a aula já estava marcada.
+async function markReminderSent(appointmentId) {
+  const results = await database.query({
+    text: `
+      UPDATE
+        appointments
+      SET
+        reminder_sent_at = timezone('utc', now()),
+        updated_at = timezone('utc', now())
+      WHERE
+        id = $1
+        AND reminder_sent_at IS NULL
+      RETURNING
+        *
+      ;`,
+    values: [appointmentId],
+  });
+
+  return results.rows[0] || null;
+}
+
 const appointment = {
   findOneById,
   create,
   update,
   queryAll,
+  findDueForReminder,
+  markReminderSent,
 };
 
 export default appointment;

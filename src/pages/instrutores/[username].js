@@ -8,27 +8,28 @@ import {
   Select,
   Stack,
   Text,
-  TextInput,
   Textarea,
 } from "@primer/react";
 import DefaultLayout from "interface/DefaultLayout";
 import NeedLogin from "interface/NeedLogin";
 import {
   callApi,
-  daysOfWeek,
   errorText,
+  formatDateTime,
   formatPrice,
+  formatRegion,
   useUser,
 } from "interface/api";
 
-// RF14 e RF15: página do instrutor | RF12: WhatsApp | RF05 e RF06: agendar aula
+// Página do instrutor: perfil (RF16), avaliações, WhatsApp e agendamento
+// nos horários livres (RF06 e RF07)
 export default function InstructorPage() {
   const router = useRouter();
   const { username } = router.query;
   const { user, isLoading } = useUser();
 
   const [instructor, setInstructor] = useState(null);
-  const [availabilities, setAvailabilities] = useState([]);
+  const [freeSlots, setFreeSlots] = useState([]);
   const [reviews, setReviews] = useState([]);
 
   useEffect(() => {
@@ -43,13 +44,17 @@ export default function InstructorPage() {
       setInstructor(instructorFound || false);
       if (!instructorFound) return;
 
-      // Horários livres do instrutor
+      // Horários livres do instrutor nos próximos 30 dias (some o que já
+      // tem aula marcada)
+      const today = new Date();
+      const limit = new Date();
+      limit.setDate(limit.getDate() + 30);
       const result = await callApi(
-        `/api/v1/instructors/${username}/availabilities/query`,
+        `/api/v1/instructors/${username}/availabilities/free-slots`,
         "POST",
-        { filters: { status: "open" } },
+        { from: toDateText(today), to: toDateText(limit) },
       );
-      setAvailabilities(result.data.availabilities || []);
+      setFreeSlots(result.data.slots || []);
 
       // Avaliações recebidas pelo instrutor
       const reviewResult = await callApi("/api/v1/reviews/query", "POST", {
@@ -103,9 +108,9 @@ export default function InstructorPage() {
         <Text as="p">
           <strong>Categoria:</strong> {instructor.cnh_category}
           <br />
-          <strong>Região:</strong> {instructor.region || "Não informada"}
+          <strong>Região:</strong> {formatRegion(instructor)}
           <br />
-          <strong>Preço da aula:</strong> {formatPrice(instructor.price)}
+          <strong>Preço da aula:</strong> {formatPrice(instructor.lesson_price)}
           <br />
           <strong>Avaliação:</strong>{" "}
           {reviews.length > 0
@@ -128,28 +133,25 @@ export default function InstructorPage() {
         )}
 
         <Heading as="h2" variant="medium">
-          Horários disponíveis
+          Horários livres (próximos 30 dias)
         </Heading>
 
-        {availabilities.length === 0 && (
-          <Text>Este instrutor ainda não cadastrou horários.</Text>
+        {freeSlots.length === 0 && (
+          <Text>
+            Este instrutor não tem horários livres nos próximos 30 dias.
+          </Text>
         )}
 
         <ul>
-          {availabilities.map((availability) => (
-            <li key={availability.id}>
-              {daysOfWeek[availability.day_of_week]}:{" "}
-              {availability.start_time.slice(0, 5)} às{" "}
-              {availability.end_time.slice(0, 5)}
+          {freeSlots.map((slot) => (
+            <li key={`${slot.availability_id}-${slot.starts_at}`}>
+              {formatSlot(slot)}
             </li>
           ))}
         </ul>
 
-        {user.role === "student" && availabilities.length > 0 && (
-          <BookingForm
-            instructor={instructor}
-            availabilities={availabilities}
-          />
+        {user.role === "student" && freeSlots.length > 0 && (
+          <BookingForm instructor={instructor} freeSlots={freeSlots} />
         )}
 
         <Heading as="h2" variant="medium">
@@ -166,8 +168,8 @@ export default function InstructorPage() {
   );
 }
 
-// Formulário para o aluno agendar uma aula
-function BookingForm({ instructor, availabilities }) {
+// Formulário para o aluno agendar uma aula num horário livre
+function BookingForm({ instructor, freeSlots }) {
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -176,36 +178,10 @@ function BookingForm({ instructor, availabilities }) {
     setErrorMessage("");
 
     const formData = new FormData(event.target);
-    const availability = availabilities.find(
-      (item) => item.id === formData.get("availability_id"),
-    );
-    const date = formData.get("date");
+    const slot = freeSlots[Number(formData.get("slot_index"))];
 
-    // Monta a data e hora de início e de fim da aula
-    const startsAt = new Date(`${date}T${availability.start_time}`);
-    const endsAt = new Date(`${date}T${availability.end_time}`);
-
-    // Confere se a data escolhida cai no mesmo dia da semana do horário
-    const weekDays = [
-      "sunday",
-      "monday",
-      "tuesday",
-      "wednesday",
-      "thursday",
-      "friday",
-      "saturday",
-    ];
-    if (weekDays[startsAt.getDay()] !== availability.day_of_week) {
-      setErrorMessage(
-        `A data escolhida não é ${daysOfWeek[availability.day_of_week]}.`,
-      );
-      return;
-    }
-
-    if (startsAt < new Date()) {
-      setErrorMessage("Escolha uma data no futuro.");
-      return;
-    }
+    const startsAt = new Date(slot.starts_at);
+    const endsAt = new Date(slot.ends_at);
 
     // Duração da aula no formato "HH:MM"
     const minutes = (endsAt - startsAt) / 1000 / 60;
@@ -218,7 +194,7 @@ function BookingForm({ instructor, availabilities }) {
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
       duration_time: `${hours}:${rest}`,
-      price: instructor.price || 0,
+      price: instructor.lesson_price || 0,
       observations: formData.get("observations"),
     });
 
@@ -243,20 +219,16 @@ function BookingForm({ instructor, availabilities }) {
 
         <FormControl required>
           <FormControl.Label>Horário</FormControl.Label>
-          <Select name="availability_id">
-            {availabilities.map((availability) => (
-              <Select.Option key={availability.id} value={availability.id}>
-                {daysOfWeek[availability.day_of_week]}{" "}
-                {availability.start_time.slice(0, 5)} às{" "}
-                {availability.end_time.slice(0, 5)}
+          <Select name="slot_index">
+            {freeSlots.map((slot, index) => (
+              <Select.Option
+                key={`${slot.availability_id}-${slot.starts_at}`}
+                value={String(index)}
+              >
+                {formatSlot(slot)}
               </Select.Option>
             ))}
           </Select>
-        </FormControl>
-
-        <FormControl required>
-          <FormControl.Label>Data da aula</FormControl.Label>
-          <TextInput name="date" type="date" />
         </FormControl>
 
         <FormControl>
@@ -272,4 +244,20 @@ function BookingForm({ instructor, availabilities }) {
       </Stack>
     </form>
   );
+}
+
+// Data no formato AAAA-MM-DD, no horário local
+function toDateText(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+// Ex.: "05/12/2026 14:00 às 15:00"
+function formatSlot(slot) {
+  const endTime = new Date(slot.ends_at).toLocaleTimeString("pt-BR", {
+    timeStyle: "short",
+  });
+  return `${formatDateTime(slot.starts_at)} às ${endTime}`;
 }

@@ -134,6 +134,7 @@ describe("Caso de uso: Fluxo de agendamento e realização da aula (completo com
       canceled_at: null,
       canceled_by: null,
       canceled_reason: null,
+      reminder_sent_at: null,
       updated_at: createdAppointment.updated_at,
     });
 
@@ -182,6 +183,7 @@ describe("Caso de uso: Fluxo de agendamento e realização da aula (completo com
       canceled_at: null,
       canceled_by: null,
       canceled_reason: null,
+      reminder_sent_at: null,
       updated_at: responseBody.updated_at,
     });
 
@@ -229,6 +231,7 @@ describe("Caso de uso: Fluxo de agendamento e realização da aula (completo com
       canceled_at: null,
       canceled_by: null,
       canceled_reason: null,
+      reminder_sent_at: null,
       updated_at: responseBody.updated_at,
     });
 
@@ -276,6 +279,7 @@ describe("Caso de uso: Fluxo de agendamento e realização da aula (completo com
       canceled_at: null,
       canceled_by: null,
       canceled_reason: null,
+      reminder_sent_at: null,
       updated_at: responseBody.updated_at,
     });
 

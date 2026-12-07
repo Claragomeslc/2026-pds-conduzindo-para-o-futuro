@@ -12,9 +12,15 @@ import {
 } from "@primer/react";
 import DefaultLayout from "interface/DefaultLayout";
 import NeedLogin from "interface/NeedLogin";
-import { callApi, errorText, formatPrice, useUser } from "interface/api";
+import {
+  callApi,
+  errorText,
+  formatPrice,
+  formatRegion,
+  useUser,
+} from "interface/api";
 
-// RF13 e RF19: lista de instrutores com filtros
+// RF22: lista de instrutores com filtros por cidade, bairro, categoria e preço
 export default function InstructorsPage() {
   const { user, isLoading } = useUser();
   const [instructors, setInstructors] = useState([]);
@@ -48,9 +54,25 @@ export default function InstructorsPage() {
 
     // Só manda para a API os filtros que foram preenchidos
     const newFilters = {};
-    for (const [name, value] of formData.entries()) {
+    for (const name of [
+      "fullname",
+      "service_city",
+      "service_neighborhood",
+      "cnh_category",
+    ]) {
+      const value = formData.get(name);
       if (value) newFilters[name] = value;
     }
+
+    // Preço mínimo e máximo vão juntos no filtro lesson_price
+    const minPrice = formData.get("min_price");
+    const maxPrice = formData.get("max_price");
+    if (minPrice || maxPrice) {
+      newFilters.lesson_price = {};
+      if (minPrice) newFilters.lesson_price.min = minPrice;
+      if (maxPrice) newFilters.lesson_price.max = maxPrice;
+    }
+
     setFilters(newFilters);
   }
 
@@ -71,8 +93,15 @@ export default function InstructorsPage() {
                   <TextInput name="fullname" />
                 </FormControl>
                 <FormControl>
-                  <FormControl.Label>Região</FormControl.Label>
-                  <TextInput name="region" placeholder="Ex.: Centro" />
+                  <FormControl.Label>Cidade</FormControl.Label>
+                  <TextInput name="service_city" placeholder="Ex.: Curitiba" />
+                </FormControl>
+                <FormControl>
+                  <FormControl.Label>Bairro</FormControl.Label>
+                  <TextInput
+                    name="service_neighborhood"
+                    placeholder="Ex.: Centro"
+                  />
                 </FormControl>
                 <FormControl>
                   <FormControl.Label>Categoria</FormControl.Label>
@@ -81,6 +110,10 @@ export default function InstructorsPage() {
                     <Select.Option value="A">A (moto)</Select.Option>
                     <Select.Option value="B">B (carro)</Select.Option>
                   </Select>
+                </FormControl>
+                <FormControl>
+                  <FormControl.Label>Preço mínimo (R$)</FormControl.Label>
+                  <TextInput name="min_price" type="number" min="0" />
                 </FormControl>
                 <FormControl>
                   <FormControl.Label>Preço máximo (R$)</FormControl.Label>
@@ -129,8 +162,8 @@ function InstructorCard({ instructor }) {
       </Heading>
       <Text as="p">
         Categoria: {instructor.cnh_category} | Região:{" "}
-        {instructor.region || "Não informada"} | Preço da aula:{" "}
-        {formatPrice(instructor.price)}
+        {formatRegion(instructor)} | Preço da aula:{" "}
+        {formatPrice(instructor.lesson_price)}
       </Text>
     </div>
   );

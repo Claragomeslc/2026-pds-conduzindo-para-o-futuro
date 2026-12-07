@@ -116,10 +116,11 @@ async function create(userInputValues) {
       text: `
         INSERT INTO users (
             fullname, username, email, password, features, status, role, cpf, birth_date,  
-            phone, instructor_credential, cnh, cnh_category, crv
+            phone, instructor_credential, cnh, cnh_category, crv,
+            lesson_price, service_city, service_neighborhood, description
           )
         VALUES
-          ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+          ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) 
         RETURNING
           *
         ;`,
@@ -138,6 +139,10 @@ async function create(userInputValues) {
         userInputValues.cnh,
         userInputValues.cnh_category,
         userInputValues.crv,
+        userInputValues.lesson_price,
+        userInputValues.service_city,
+        userInputValues.service_neighborhood,
+        userInputValues.description,
       ],
     });
     return results.rows[0];
@@ -193,9 +198,10 @@ async function update(username, userInputValues) {
           cnh = $10,
           cnh_category = $11,
           crv = $12,
-          price = $13,
-          region = $14,
-          description = $15,
+          lesson_price = $13,
+          service_city = $14,
+          service_neighborhood = $15,
+          description = $16,
           updated_at = timezone('utc', now())
         WHERE
           id = $1
@@ -215,8 +221,9 @@ async function update(username, userInputValues) {
         userWithNewValues.cnh,
         userWithNewValues.cnh_category,
         userWithNewValues.crv,
-        userWithNewValues.price,
-        userWithNewValues.region,
+        userWithNewValues.lesson_price,
+        userWithNewValues.service_city,
+        userWithNewValues.service_neighborhood,
         userWithNewValues.description,
       ],
     });
@@ -334,6 +341,23 @@ function validateCnhCategory(cnh_category) {
   return true;
 }
 
+function validatePriceFilter(price) {
+  const priceNumber = Number(price);
+
+  if (
+    (typeof price !== "number" && typeof price !== "string") ||
+    price === "" ||
+    !Number.isFinite(priceNumber) ||
+    priceNumber < 0
+  ) {
+    throw new ValidationError({
+      message: "O valor de preço informado para o filtro é inválido.",
+      action: "Informe um número maior ou igual a zero.",
+    });
+  }
+
+  return priceNumber;
+}
 async function hashPasswordInObject(userInputValues) {
   const hashedPassword = await password.hash(userInputValues.password);
   userInputValues.password = hashedPassword;
@@ -430,37 +454,73 @@ async function queryAll(userInputParams) {
     countValues.push(filters.role);
     sqlQuery += ` AND role = $${values.length} `;
   }
-  if (filters.cnh_category) {
-    values.push(filters.cnh_category);
-    countValues.push(filters.cnh_category);
-    sqlQuery += ` AND cnh_category LIKE '%'||$${values.length}||'%' `;
-  }
   if (filters.username) {
     values.push(filters.username);
     countValues.push(filters.username);
     sqlQuery += ` AND LOWER(username) = LOWER($${values.length}) `;
   }
-  if (filters.region) {
-    values.push(filters.region);
-    countValues.push(filters.region);
-    sqlQuery += ` AND unaccent(region) ILIKE unaccent('%'||$${values.length}||'%') `;
-  }
-  if (filters.max_price) {
-    values.push(filters.max_price);
-    countValues.push(filters.max_price);
-    sqlQuery += ` AND price <= $${values.length} `;
+  if (filters.cnh_category) {
+    values.push(filters.cnh_category);
+    countValues.push(filters.cnh_category);
+    sqlQuery += ` AND cnh_category LIKE '%'||$${values.length}||'%' `;
   }
   if (filters.fullname) {
     values.push(filters.fullname);
     countValues.push(filters.fullname);
     sqlQuery += ` AND unaccent(fullname) ILIKE unaccent('%'||$${values.length}||'%')`;
   }
+  if (filters.service_city) {
+    values.push(filters.service_city);
+    countValues.push(filters.service_city);
+    sqlQuery += ` AND LOWER(unaccent(TRIM(service_city))) = LOWER(unaccent(TRIM($${values.length}))) `;
+  }
+  if (filters.service_neighborhood) {
+    values.push(filters.service_neighborhood);
+    countValues.push(filters.service_neighborhood);
+    sqlQuery += ` AND LOWER(unaccent(TRIM(service_neighborhood))) = LOWER(unaccent(TRIM($${values.length}))) `;
+  }
+  if (filters.lesson_price) {
+    if (filters.lesson_price.min !== undefined) {
+      const minPrice = validatePriceFilter(filters.lesson_price.min);
+      values.push(minPrice);
+      countValues.push(minPrice);
+      sqlQuery += ` AND lesson_price >= $${values.length} `;
+    }
+    if (filters.lesson_price.max !== undefined) {
+      const maxPrice = validatePriceFilter(filters.lesson_price.max);
+      values.push(maxPrice);
+      countValues.push(maxPrice);
+      sqlQuery += ` AND lesson_price <= $${values.length} `;
+    }
+  }
 
   const sort = userInputParams.sort || [];
   if (sort.length > 0) {
     const sortFields = sort.map((fieldObj) => {
       const [field, direction] = Object.entries(fieldObj)[0];
-      return `${field} ${direction.toUpperCase()}`;
+      const allowedFields = [
+        "fullname",
+        "username",
+        "birth_date",
+        "created_at",
+        "cnh_category",
+        "role",
+      ];
+      const upperDirection = String(direction).toUpperCase();
+
+      if (
+        !allowedFields.includes(field) ||
+        !["ASC", "DESC"].includes(upperDirection)
+      ) {
+        throw new ValidationError({
+          message:
+            "O campo ou a direção de ordenação informados são inválidos.",
+          action:
+            "Utilize um dos campos de ordenação permitidos e ASC ou DESC.",
+        });
+      }
+
+      return `${field} ${upperDirection}`;
     });
     sqlSort += ` ORDER BY ${sortFields.join(", ")} `;
   }

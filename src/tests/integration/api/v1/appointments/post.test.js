@@ -448,6 +448,7 @@ describe("POST /api/v1/appointments", () => {
         canceled_at: null,
         canceled_by: null,
         canceled_reason: null,
+        reminder_sent_at: null,
         updated_at: responseBody.updated_at,
       });
 
@@ -523,6 +524,7 @@ describe("POST /api/v1/appointments", () => {
         canceled_at: null,
         canceled_by: null,
         canceled_reason: null,
+        reminder_sent_at: null,
         updated_at: response1Body.updated_at,
       });
 
@@ -574,6 +576,7 @@ describe("POST /api/v1/appointments", () => {
         canceled_at: null,
         canceled_by: null,
         canceled_reason: null,
+        reminder_sent_at: null,
         updated_at: response2Body.updated_at,
       });
 
@@ -624,6 +627,7 @@ describe("POST /api/v1/appointments", () => {
         canceled_at: null,
         canceled_by: null,
         canceled_reason: null,
+        reminder_sent_at: null,
         updated_at: response3Body.updated_at,
       });
 

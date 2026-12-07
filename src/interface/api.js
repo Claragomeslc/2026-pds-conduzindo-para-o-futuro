@@ -83,6 +83,16 @@ export function formatPrice(price) {
   });
 }
 
+// Junta bairro e cidade de atendimento do instrutor (RF16/RF22)
+export function formatRegion(instructor) {
+  const parts = [
+    instructor.service_neighborhood,
+    instructor.service_city,
+  ].filter(Boolean);
+  if (parts.length === 0) return "Não informada";
+  return parts.join(" - ");
+}
+
 export function formatDateTime(date) {
   return new Date(date).toLocaleString("pt-BR", {
     dateStyle: "short",

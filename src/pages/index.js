@@ -19,9 +19,6 @@ function Home() {
         <Button as="a" href="/instrutores" variant="primary">
           Encontrar instrutores
         </Button>
-        <Button as="a" href="/habilitacao">
-          Como tirar a habilitação
-        </Button>
       </Stack>
     </DefaultLayout>
   );

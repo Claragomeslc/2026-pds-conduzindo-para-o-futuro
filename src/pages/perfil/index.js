@@ -13,7 +13,8 @@ import DefaultLayout from "interface/DefaultLayout";
 import NeedLogin from "interface/NeedLogin";
 import { callApi, errorText, useUser } from "interface/api";
 
-// RF21: o instrutor edita o próprio perfil (preço, região, descrição e telefone)
+// RF16: o instrutor edita o próprio perfil (telefone, preço, cidade, bairro e
+// descrição)
 export default function ProfilePage() {
   const { user, isLoading } = useUser();
   const [message, setMessage] = useState(null);
@@ -27,8 +28,9 @@ export default function ProfilePage() {
       "PATCH",
       {
         phone: formData.get("phone"),
-        price: formData.get("price") || null,
-        region: formData.get("region"),
+        lesson_price: formData.get("lesson_price") || null,
+        service_city: formData.get("service_city"),
+        service_neighborhood: formData.get("service_neighborhood"),
         description: formData.get("description"),
       },
     );
@@ -71,21 +73,31 @@ export default function ProfilePage() {
               <FormControl>
                 <FormControl.Label>Preço da aula (R$)</FormControl.Label>
                 <TextInput
-                  name="price"
+                  name="lesson_price"
                   type="number"
                   min="0"
                   step="0.01"
-                  defaultValue={user.price}
+                  defaultValue={user.lesson_price}
                   block
                 />
               </FormControl>
 
               <FormControl>
-                <FormControl.Label>Região onde atende</FormControl.Label>
+                <FormControl.Label>Cidade onde atende</FormControl.Label>
                 <TextInput
-                  name="region"
-                  placeholder="Ex.: Centro, Curitiba"
-                  defaultValue={user.region}
+                  name="service_city"
+                  placeholder="Ex.: Curitiba"
+                  defaultValue={user.service_city}
+                  block
+                />
+              </FormControl>
+
+              <FormControl>
+                <FormControl.Label>Bairro onde atende</FormControl.Label>
+                <TextInput
+                  name="service_neighborhood"
+                  placeholder="Ex.: Centro"
+                  defaultValue={user.service_neighborhood}
                   block
                 />
               </FormControl>

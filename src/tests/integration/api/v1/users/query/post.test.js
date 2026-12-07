@@ -88,8 +88,6 @@ describe("POST /api/v1/users/query", () => {
       expect(responseBody.total).toBe(3);
 
       responseBody.users.forEach((user) => {
-        expect(user.status).toBe("active");
-        expect(user.role).toBe("instructor");
         expect(user.cnh_category).toContain("B");
       });
     });
@@ -148,8 +146,6 @@ describe("POST /api/v1/users/query", () => {
       expect(responseBody.total).toBe(3);
 
       responseBody.users.forEach((user) => {
-        expect(user.status).toBe("active");
-        expect(user.role).toBe("instructor");
         expect(user.fullname.toLowerCase()).toContain("joão");
       });
     });
@@ -207,11 +203,68 @@ describe("POST /api/v1/users/query", () => {
       const responseBody = await response.json();
       expect(responseBody.total).toBe(3);
 
+      // Aluno aparece só com id, nome de usuário, nome completo e papel
       responseBody.users.forEach((user) => {
-        expect(user.status).toBe("active");
+        expect(Object.keys(user).sort()).toEqual(
+          ["fullname", "id", "role", "username"].sort(),
+        );
         expect(user.role).toBe("student");
         expect(user.fullname.toLowerCase()).toContain("silva");
       });
+    });
+
+    test("Com dados válidos buscando por `username` exato, sem diferenciar maiúsculas", async () => {
+      const instructor = await orchestrator.createUser({
+        role: "instructor",
+        username: "InstrutorFiltroUsername",
+      });
+      await orchestrator.activateUser(instructor);
+
+      const otherInstructor = await orchestrator.createUser({
+        role: "instructor",
+        username: "InstrutorFiltroUsernameDois",
+      });
+      await orchestrator.activateUser(otherInstructor);
+
+      const student = await orchestrator.createUser({
+        role: "student",
+        username: "AlunoFiltroUsername",
+      });
+      await orchestrator.activateUser(student);
+
+      const user1 = await orchestrator.createUser();
+      await orchestrator.activateUser(user1);
+      const user1SessionObject = await orchestrator.createSession(user1);
+
+      async function queryByUsername(username) {
+        const response = await fetch(`${webserver.origin}/api/v1/users/query`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${user1SessionObject.token}`,
+          },
+          body: JSON.stringify({ filters: { username } }),
+        });
+        return { response, responseBody: await response.json() };
+      }
+
+      const instructorResult = await queryByUsername("instrutorfiltrousername");
+      expect(instructorResult.response.status).toBe(200);
+      expect(instructorResult.responseBody.total).toBe(1);
+      expect(instructorResult.responseBody.users[0].id).toBe(instructor.id);
+      expect(instructorResult.responseBody.users[0].role).toBe("instructor");
+
+      const studentResult = await queryByUsername("AlunoFiltroUsername");
+      expect(studentResult.responseBody.total).toBe(1);
+      expect(studentResult.responseBody.users[0]).toEqual({
+        id: student.id,
+        username: "AlunoFiltroUsername",
+        fullname: student.fullname,
+        role: "student",
+      });
+
+      const partialResult = await queryByUsername("InstrutorFiltro");
+      expect(partialResult.responseBody.total).toBe(0);
     });
   });
 });

@@ -12,9 +12,9 @@
 ​
 | Nome | GitHub (@usuário) | Função no projeto |
 |---|---|---|
-| Kelvin Lotti Roman da Silva | [@Kelvin2026254](https://github.com/Kelvin2026254) | docs |
-| Maria Clara Gomes de Andrade | [@Claragomeslc](https://github.com/Claragomeslc) | front-end / banco de dados |
-| William Martini Junior | [@WMJR07](https://github.com/WMJR07) | back-end / líder |  
+| Kelvin Lotti Roman da Silva | [@Kelvin2026254](https://github.com/Kelvin2026254) | docs /  banco de dados |
+| Maria Clara Gomes de Andrade | [@Claragomeslc](https://github.com/Claragomeslc) | front-end / docs|
+| William Martini Junior | [@WMJR07](https://github.com/WMJR07) | back-end / líder / docs|  
 ​  
 ---
 ​
@@ -30,13 +30,15 @@
 ---
 ​
 ## 🎯 Sobre o projeto
-​
-**Problema:** {{descreva brevemente o problema/oportunidade.}}  
-**Solução proposta:** {{o que o sistema faz, em poucas linhas.}}  
-**Público-alvo:** {{quem usa.}}  
-​
-**Tecnologias (stack):** JavaScript, PHP, WordPress, MySQL, Git, GitHub, Figma, draw.io, ClickUp.  
-​
+|---|---|
+**Problema:** Alunos que desejam tirar a CNH enfrentam dificuldades para encontrar instrutores autônomos de direção, comparar opções e organizar as aulas. Ao mesmo tempo, os instrutores têm dificuldade para divulgar seus serviços e gerenciar seus horários.
+
+**Solução proposta:** Desenvolver uma plataforma web que conecta alunos a instrutores autônomos de direção, permitindo o cadastro de usuários, a criação de perfis profissionais, a divulgação de horários disponíveis, o agendamento de aulas e a avaliação dos instrutores.
+
+**Público-alvo:** Pessoas que desejam obter a CNH e instrutores autônomos de direção.
+
+**Tecnologias e ferramentas:** JavaScript, Node.js, Next.js, React, PostgreSQL, Docker, Git, GitHub, Figma e draw.io.
+
 ---
 ​
 ## 🗂️ Estrutura do repositório
