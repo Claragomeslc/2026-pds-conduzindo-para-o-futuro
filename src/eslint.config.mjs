@@ -50,6 +50,10 @@ export default defineConfig([
     plugins: { css },
     language: "css/css",
     extends: ["css/recommended"],
+    rules: {
+      // As variáveis de cor e espaçamento vêm do @primer/primitives
+      "css/no-invalid-properties": ["error", { allowUnknownVariables: true }],
+    },
   },
   prettier,
 ]);

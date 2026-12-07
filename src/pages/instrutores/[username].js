@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
+import NextLink from "next/link";
 import {
   Banner,
   Button,
   FormControl,
-  Heading,
-  Select,
-  Stack,
-  Text,
+  Link,
+  Spinner,
   Textarea,
 } from "@primer/react";
 import DefaultLayout from "interface/DefaultLayout";
@@ -15,11 +14,24 @@ import NeedLogin from "interface/NeedLogin";
 import {
   callApi,
   errorText,
-  formatDateTime,
   formatPrice,
   formatRegion,
   useUser,
 } from "interface/api";
+import {
+  EmptyState,
+  Initials,
+  formatDayLabel,
+  formatTime,
+  Icon,
+} from "interface/ui";
+import styles from "interface/Instructors.module.css";
+
+const categoryNames = {
+  A: "Categoria A (moto)",
+  B: "Categoria B (carro)",
+  AB: "Categorias A e B",
+};
 
 // Página do instrutor: perfil (RF16), avaliações, WhatsApp e agendamento
 // nos horários livres (RF06 e RF07)
@@ -31,6 +43,7 @@ export default function InstructorPage() {
   const [instructor, setInstructor] = useState(null);
   const [freeSlots, setFreeSlots] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [names, setNames] = useState({});
 
   useEffect(() => {
     if (!user || !username) return;
@@ -61,13 +74,25 @@ export default function InstructorPage() {
         filters: { reviewed_user_id: instructorFound.id },
       });
       setReviews(reviewResult.data.reviews || []);
+
+      // Nomes de quem avaliou
+      const everyone = await callApi("/api/v1/users/query", "POST", {});
+      const namesById = {};
+      (everyone.data.users || []).forEach((person) => {
+        namesById[person.id] = person.fullname;
+      });
+      setNames(namesById);
     }
 
     loadData();
   }, [user, username]);
 
-  if (isLoading) {
-    return <DefaultLayout>Carregando...</DefaultLayout>;
+  if (isLoading || (user && instructor === null)) {
+    return (
+      <DefaultLayout>
+        <Spinner size="medium" />
+      </DefaultLayout>
+    );
   }
 
   if (!user) {
@@ -81,104 +106,169 @@ export default function InstructorPage() {
   if (instructor === false) {
     return (
       <DefaultLayout>
-        <Banner variant="critical" title="Instrutor não encontrado" />
+        <Banner
+          variant="critical"
+          title="Instrutor não encontrado"
+          description="O endereço pode estar errado ou a conta foi desativada."
+        />
       </DefaultLayout>
     );
   }
 
-  if (!instructor) {
-    return <DefaultLayout>Carregando...</DefaultLayout>;
-  }
-
   // Média das notas (1 a 5)
-  let average = 0;
+  let average = null;
   if (reviews.length > 0) {
     const sum = reviews.reduce((total, review) => total + review.rating, 0);
-    average = (sum / reviews.length).toFixed(1);
+    average = (sum / reviews.length).toFixed(1).replace(".", ",");
   }
 
   // Link do WhatsApp: só os números do telefone
   const phoneNumbers = (instructor.phone || "").replace(/\D/g, "");
+  const since = new Date(instructor.created_at).getFullYear();
 
   return (
     <DefaultLayout metadata={{ title: instructor.fullname }}>
-      <Stack gap="normal">
-        <Heading as="h1">{instructor.fullname}</Heading>
+      <p>
+        <Link as={NextLink} href="/instrutores">
+          <Icon name="back" /> Voltar para a busca
+        </Link>
+      </p>
 
-        <Text as="p">
-          <strong>Categoria:</strong> {instructor.cnh_category}
-          <br />
-          <strong>Região:</strong> {formatRegion(instructor)}
-          <br />
-          <strong>Preço da aula:</strong> {formatPrice(instructor.lesson_price)}
-          <br />
-          <strong>Avaliação:</strong>{" "}
-          {reviews.length > 0
-            ? `${average} de 5 (${reviews.length} avaliações)`
-            : "Ainda sem avaliações"}
-        </Text>
-
-        <Text as="p">{instructor.description || "Sem descrição."}</Text>
-
-        {phoneNumbers && (
-          <div>
-            <Button
-              as="a"
-              href={`https://wa.me/55${phoneNumbers}`}
-              target="_blank"
-            >
-              Conversar no WhatsApp
-            </Button>
-          </div>
-        )}
-
-        <Heading as="h2" variant="medium">
-          Horários livres (próximos 30 dias)
-        </Heading>
-
-        {freeSlots.length === 0 && (
-          <Text>
-            Este instrutor não tem horários livres nos próximos 30 dias.
-          </Text>
-        )}
-
-        <ul>
-          {freeSlots.map((slot) => (
-            <li key={`${slot.availability_id}-${slot.starts_at}`}>
-              {formatSlot(slot)}
+      <section className={`panel ${styles.profileHeader}`}>
+        <Initials name={instructor.fullname} size="large" />
+        <div className={styles.profileInfo}>
+          <h1>{instructor.fullname}</h1>
+          <ul className={styles.profileFacts}>
+            <li>
+              <Icon name="location" className="icon-muted" />
+              {formatRegion(instructor)}
             </li>
-          ))}
-        </ul>
+            <li>
+              <Icon name="card" className="icon-muted" />
+              {categoryNames[instructor.cnh_category] ||
+                `Categoria ${instructor.cnh_category}`}
+            </li>
+            <li>
+              <Icon name="star" className="icon-muted" />
+              {average
+                ? `${average} (${reviews.length} ${reviews.length === 1 ? "avaliação" : "avaliações"})`
+                : "Sem avaliações"}
+            </li>
+            <li>No site desde {since}</li>
+          </ul>
+        </div>
+        <div className={styles.profilePrice}>
+          <span className="muted">Aula a partir de</span>
+          <strong>{formatPrice(instructor.lesson_price)}</strong>
+          {phoneNumbers && (
+            <div className={styles.profileActions}>
+              <Button
+                as="a"
+                href={`https://wa.me/55${phoneNumbers}`}
+                target="_blank"
+                rel="noreferrer"
+                size="small"
+              >
+                Conversar no WhatsApp
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
 
-        {user.role === "student" && freeSlots.length > 0 && (
-          <BookingForm instructor={instructor} freeSlots={freeSlots} />
-        )}
+      <div className={styles.profileLayout}>
+        <div className={styles.column}>
+          <section className="panel">
+            <div className="panel-header">
+              <h2>Sobre</h2>
+            </div>
+            <div className="panel-body">
+              <p className={styles.about}>
+                {instructor.description || (
+                  <span className="muted">
+                    Este instrutor ainda não escreveu uma descrição.
+                  </span>
+                )}
+              </p>
+            </div>
+          </section>
 
-        <Heading as="h2" variant="medium">
-          Comentários dos alunos
-        </Heading>
-        {reviews.length === 0 && <Text>Nenhum comentário ainda.</Text>}
-        {reviews.map((review) => (
-          <Text as="p" key={review.id}>
-            {"⭐".repeat(review.rating)} {review.comment}
-          </Text>
-        ))}
-      </Stack>
+          <section className="panel">
+            <div className="panel-header">
+              <h2>Avaliações dos alunos</h2>
+              {average && <span className="muted">Média {average} de 5</span>}
+            </div>
+            {reviews.length === 0 ? (
+              <EmptyState title="Nenhuma avaliação ainda">
+                As notas aparecem aqui depois das aulas concluídas.
+              </EmptyState>
+            ) : (
+              <ul className="rows">
+                {reviews.map((review) => (
+                  <li key={review.id} className="row">
+                    <Initials
+                      name={names[review.reviewer_user_id] || "?"}
+                      size="small"
+                    />
+                    <div className="row-main">
+                      <p className="row-title">
+                        {names[review.reviewer_user_id] || "Aluno"}{" "}
+                        <span
+                          className={styles.stars}
+                          aria-label={`${review.rating} de 5`}
+                        >
+                          {"★".repeat(review.rating)}
+                        </span>
+                      </p>
+                      {review.comment && (
+                        <p className="row-meta">{review.comment}</p>
+                      )}
+                    </div>
+                    <span className={styles.reviewDate}>
+                      {new Date(review.created_at).toLocaleDateString("pt-BR")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <BookingPanel
+          instructor={instructor}
+          freeSlots={freeSlots}
+          canBook={user.role === "student"}
+        />
+      </div>
     </DefaultLayout>
   );
 }
 
-// Formulário para o aluno agendar uma aula num horário livre
-function BookingForm({ instructor, freeSlots }) {
+// Horários livres agrupados por dia. O aluno escolhe um e agenda.
+function BookingPanel({ instructor, freeSlots, canBook }) {
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState("");
+  const [isSending, setIsSending] = useState(false);
+
+  // { "2026-12-08": [slot, slot], ... } mantendo a posição na lista
+  const days = {};
+  freeSlots.forEach((slot, index) => {
+    const key = toDateText(new Date(slot.starts_at));
+    if (!days[key]) days[key] = [];
+    days[key].push({ ...slot, index });
+  });
 
   async function handleSubmit(event) {
     event.preventDefault();
     setErrorMessage("");
 
     const formData = new FormData(event.target);
-    const slot = freeSlots[Number(formData.get("slot_index"))];
+    const slotIndex = formData.get("slot_index");
+    if (slotIndex === null) {
+      setErrorMessage("Escolha um dos horários livres.");
+      return;
+    }
+    const slot = freeSlots[Number(slotIndex)];
 
     const startsAt = new Date(slot.starts_at);
     const endsAt = new Date(slot.ends_at);
@@ -188,6 +278,7 @@ function BookingForm({ instructor, freeSlots }) {
     const hours = String(Math.floor(minutes / 60)).padStart(2, "0");
     const rest = String(minutes % 60).padStart(2, "0");
 
+    setIsSending(true);
     const { ok, data } = await callApi("/api/v1/appointments", "POST", {
       instructor_id: instructor.id,
       class_category: instructor.cnh_category === "A" ? "A" : "B",
@@ -197,6 +288,7 @@ function BookingForm({ instructor, freeSlots }) {
       price: instructor.lesson_price || 0,
       observations: formData.get("observations"),
     });
+    setIsSending(false);
 
     if (!ok) {
       setErrorMessage(errorText(data));
@@ -207,41 +299,83 @@ function BookingForm({ instructor, freeSlots }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <Stack gap="normal">
-        <Heading as="h2" variant="medium">
-          Agendar aula
-        </Heading>
+    <form onSubmit={handleSubmit} className="panel">
+      <div className="panel-header">
+        <h2>{canBook ? "Agendar aula" : "Horários livres"}</h2>
+        <span className="muted">Próximos 30 dias</span>
+      </div>
 
-        {errorMessage && (
-          <Banner variant="critical" title="Erro" description={errorMessage} />
-        )}
-
-        <FormControl required>
-          <FormControl.Label>Horário</FormControl.Label>
-          <Select name="slot_index">
-            {freeSlots.map((slot, index) => (
-              <Select.Option
-                key={`${slot.availability_id}-${slot.starts_at}`}
-                value={String(index)}
-              >
-                {formatSlot(slot)}
-              </Select.Option>
-            ))}
-          </Select>
-        </FormControl>
-
-        <FormControl>
-          <FormControl.Label>Observações</FormControl.Label>
-          <Textarea name="observations" />
-        </FormControl>
-
-        <div>
-          <Button type="submit" variant="primary">
-            Agendar
-          </Button>
+      {freeSlots.length === 0 ? (
+        <EmptyState title="Sem horários livres">
+          Este instrutor não tem horários livres nos próximos 30 dias.
+        </EmptyState>
+      ) : (
+        <div className={styles.days}>
+          {Object.entries(days).map(([day, slots]) => (
+            <div key={day}>
+              <p className={styles.dayLabel}>
+                {formatDayLabel(slots[0].starts_at)}
+              </p>
+              <div className={styles.slots}>
+                {slots.map((slot) =>
+                  canBook ? (
+                    <label
+                      key={`${slot.availability_id}-${slot.starts_at}`}
+                      className={styles.slot}
+                    >
+                      <input
+                        type="radio"
+                        name="slot_index"
+                        value={String(slot.index)}
+                      />
+                      <span>
+                        {formatTime(slot.starts_at)}–{formatTime(slot.ends_at)}
+                      </span>
+                    </label>
+                  ) : (
+                    <span
+                      key={`${slot.availability_id}-${slot.starts_at}`}
+                      className={styles.slotReadOnly}
+                    >
+                      {formatTime(slot.starts_at)}–{formatTime(slot.ends_at)}
+                    </span>
+                  ),
+                )}
+              </div>
+            </div>
+          ))}
         </div>
-      </Stack>
+      )}
+
+      {canBook && freeSlots.length > 0 && (
+        <div className={styles.bookingFooter}>
+          <FormControl>
+            <FormControl.Label>Observações (opcional)</FormControl.Label>
+            <Textarea
+              name="observations"
+              rows={2}
+              placeholder="Ex.: é a minha primeira aula"
+              block
+            />
+          </FormControl>
+
+          {errorMessage && (
+            <Banner
+              variant="critical"
+              title="Não foi possível agendar"
+              description={errorMessage}
+            />
+          )}
+
+          <Button type="submit" variant="primary" loading={isSending} block>
+            Pedir agendamento · {formatPrice(instructor.lesson_price)}
+          </Button>
+          <p className={styles.bookingNote}>
+            O instrutor precisa confirmar. O pagamento é combinado direto com
+            ele, e dá para cancelar até 48 horas antes.
+          </p>
+        </div>
+      )}
     </form>
   );
 }
@@ -252,12 +386,4 @@ function toDateText(date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
-}
-
-// Ex.: "05/12/2026 14:00 às 15:00"
-function formatSlot(slot) {
-  const endTime = new Date(slot.ends_at).toLocaleTimeString("pt-BR", {
-    timeStyle: "short",
-  });
-  return `${formatDateTime(slot.starts_at)} às ${endTime}`;
 }

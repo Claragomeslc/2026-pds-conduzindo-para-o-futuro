@@ -1,0 +1,81 @@
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-size-16);
+}
+
+.error {
+  margin-bottom: var(--base-size-16);
+}
+
+.item {
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.item:first-child {
+  border-top: 0;
+}
+
+/* A borda já fica no item, não na linha de dentro */
+.item :global(.row) {
+  border-top: 0;
+  align-items: flex-start;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--base-size-8);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--base-size-4);
+}
+
+.review {
+  margin: 0 var(--base-size-16) var(--base-size-16) 76px;
+  padding: var(--base-size-12);
+  border-left: 3px solid var(--brand-lane);
+  border-radius: var(--borderRadius-small);
+  background-color: var(--bgColor-muted);
+}
+
+.reviewTitle {
+  margin: 0 0 var(--base-size-8);
+  font-weight: var(--base-text-weight-semibold);
+}
+
+.reviewFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--base-size-8);
+}
+
+.reviewComment {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.reviewError {
+  margin: var(--base-size-8) 0 0;
+  color: var(--fgColor-danger);
+}
+
+@media (max-width: 544px) {
+  .item :global(.row) {
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .review {
+    margin-left: var(--base-size-16);
+  }
+}
