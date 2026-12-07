@@ -3,22 +3,21 @@ import {
   Banner,
   Button,
   FormControl,
-  Heading,
   Select,
-  Stack,
-  Text,
+  Spinner,
   TextInput,
 } from "@primer/react";
 import DefaultLayout from "interface/DefaultLayout";
 import NeedLogin from "interface/NeedLogin";
+import { callApi, errorText, formatPrice, useUser } from "interface/api";
 import {
-  appointmentStatus,
-  callApi,
-  errorText,
-  formatDateTime,
-  formatPrice,
-  useUser,
-} from "interface/api";
+  DateBlock,
+  EmptyState,
+  PageTitle,
+  StatusLabel,
+  formatTime,
+} from "interface/ui";
+import styles from "interface/Classes.module.css";
 
 // RF22: lista de aulas do aluno ou do instrutor
 // RF09/RF10: cancelar | RF17: avaliar depois da aula
@@ -87,104 +86,156 @@ export default function ClassesPage() {
     reload();
   }
 
+  const now = new Date();
+  const isInstructor = user?.role === "instructor";
+  const upcoming = appointments.filter(
+    (item) =>
+      ["reserved", "pending_payment", "booked"].includes(item.status) &&
+      new Date(item.ends_at) > now,
+  );
+  // Histórico: o resto, do mais recente para o mais antigo
+  const history = appointments
+    .filter((item) => !upcoming.includes(item))
+    .reverse();
+
+  function renderRow(appointment) {
+    const otherPersonId = isInstructor
+      ? appointment.student_id
+      : appointment.instructor_id;
+    const status = appointment.status;
+    const canReview =
+      status === "completed" && !reviewedIds.includes(appointment.id);
+
+    return (
+      <li key={appointment.id} className={styles.item}>
+        <div className="row">
+          <DateBlock date={appointment.starts_at} />
+          <div className="row-main">
+            <p className="row-title">
+              {names[otherPersonId] || "..."}{" "}
+              <span className="muted">
+                · {isInstructor ? "aluno" : "instrutor"}
+              </span>
+            </p>
+            <p className="row-meta">
+              {formatTime(appointment.starts_at)} às{" "}
+              {formatTime(appointment.ends_at)} ·{" "}
+              {formatPrice(appointment.price)}
+            </p>
+            {appointment.observations && (
+              <p className="row-meta">“{appointment.observations}”</p>
+            )}
+            {appointment.canceled_reason && (
+              <p className="row-meta">
+                Motivo do cancelamento: {appointment.canceled_reason}
+              </p>
+            )}
+          </div>
+          <div className={styles.actions}>
+            <StatusLabel status={status} />
+            <div className={styles.buttons}>
+              {isInstructor && status === "reserved" && (
+                <Button
+                  size="small"
+                  variant="primary"
+                  onClick={() => changeStatus(appointment, "booked")}
+                >
+                  Confirmar
+                </Button>
+              )}
+              {isInstructor && status === "booked" && (
+                <Button
+                  size="small"
+                  onClick={() => changeStatus(appointment, "completed")}
+                >
+                  Concluir
+                </Button>
+              )}
+              {(status === "reserved" || status === "booked") && (
+                <Button
+                  size="small"
+                  variant="danger"
+                  onClick={() => changeStatus(appointment, "canceled")}
+                >
+                  Cancelar
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {canReview && (
+          <ReviewForm
+            appointment={appointment}
+            reviewedUserId={otherPersonId}
+            reviewedName={names[otherPersonId]}
+            onDone={reload}
+          />
+        )}
+      </li>
+    );
+  }
+
   return (
     <DefaultLayout metadata={{ title: "Minhas aulas" }}>
-      <Stack gap="normal">
-        <Heading as="h1">Minhas aulas</Heading>
+      <PageTitle
+        eyebrow={isInstructor ? "Agenda do instrutor" : "Agenda do aluno"}
+        title="Minhas aulas"
+        description="Cancelamentos só podem ser feitos com pelo menos 48 horas de antecedência."
+      />
 
-        {isLoading && <Text>Carregando...</Text>}
-        {!isLoading && !user && <NeedLogin />}
+      {isLoading && <Spinner size="medium" />}
+      {!isLoading && !user && <NeedLogin />}
 
-        {errorMessage && (
-          <Banner variant="critical" title="Erro" description={errorMessage} />
-        )}
+      {errorMessage && (
+        <div className={styles.error}>
+          <Banner
+            variant="critical"
+            title="Não foi possível alterar a aula"
+            description={errorMessage}
+          />
+        </div>
+      )}
 
-        {user && appointments.length === 0 && (
-          <Text>Você ainda não tem aulas agendadas.</Text>
-        )}
+      {user && (
+        <div className={styles.sections}>
+          <section className="panel">
+            <div className="panel-header">
+              <h2>Próximas</h2>
+              <span className="muted">{upcoming.length}</span>
+            </div>
+            {upcoming.length === 0 ? (
+              <EmptyState title="Nenhuma aula marcada">
+                {isInstructor
+                  ? "Os pedidos dos alunos aparecem aqui para você confirmar."
+                  : "Escolha um instrutor e peça um horário livre."}
+              </EmptyState>
+            ) : (
+              <ul className="rows">{upcoming.map(renderRow)}</ul>
+            )}
+          </section>
 
-        {user &&
-          appointments.map((appointment) => {
-            const isInstructor = user.role === "instructor";
-            const otherPersonId = isInstructor
-              ? appointment.student_id
-              : appointment.instructor_id;
-            const status = appointment.status;
-
-            return (
-              <div
-                key={appointment.id}
-                style={{
-                  border: "1px solid #d0d7de",
-                  borderRadius: 6,
-                  padding: 16,
-                }}
-              >
-                <Stack gap="condensed">
-                  <Text as="p">
-                    <strong>Aula com {names[otherPersonId] || "..."}</strong>
-                    <br />
-                    Data: {formatDateTime(appointment.starts_at)} até{" "}
-                    {formatDateTime(appointment.ends_at)}
-                    <br />
-                    Preço: {formatPrice(appointment.price)} (pago direto ao
-                    instrutor)
-                    <br />
-                    Situação: {appointmentStatus[status]}
-                    {appointment.canceled_reason &&
-                      ` (motivo: ${appointment.canceled_reason})`}
-                  </Text>
-
-                  <Stack direction="horizontal" gap="condensed">
-                    {isInstructor && status === "reserved" && (
-                      <Button
-                        variant="primary"
-                        onClick={() => changeStatus(appointment, "booked")}
-                      >
-                        Confirmar aula
-                      </Button>
-                    )}
-                    {isInstructor && status === "booked" && (
-                      <Button
-                        onClick={() => changeStatus(appointment, "completed")}
-                      >
-                        Marcar como concluída
-                      </Button>
-                    )}
-                    {(status === "reserved" || status === "booked") && (
-                      <Button
-                        variant="danger"
-                        onClick={() => changeStatus(appointment, "canceled")}
-                      >
-                        Cancelar
-                      </Button>
-                    )}
-                  </Stack>
-
-                  {status === "completed" &&
-                    !reviewedIds.includes(appointment.id) && (
-                      <ReviewForm
-                        appointment={appointment}
-                        reviewedUserId={otherPersonId}
-                        onDone={reload}
-                      />
-                    )}
-                </Stack>
-              </div>
-            );
-          })}
-
-        <Text size="small">
-          Cancelamentos só podem ser feitos com pelo menos 48 horas de
-          antecedência.
-        </Text>
-      </Stack>
+          <section className="panel">
+            <div className="panel-header">
+              <h2>Histórico</h2>
+              <span className="muted">{history.length}</span>
+            </div>
+            {history.length === 0 ? (
+              <EmptyState title="Nada por aqui ainda">
+                Aulas concluídas e canceladas ficam guardadas aqui.
+              </EmptyState>
+            ) : (
+              <ul className="rows">{history.map(renderRow)}</ul>
+            )}
+          </section>
+        </div>
+      )}
     </DefaultLayout>
   );
 }
 
 // RF17: avaliação de 1 a 5 estrelas com comentário
-function ReviewForm({ appointment, reviewedUserId, onDone }) {
+function ReviewForm({ appointment, reviewedUserId, reviewedName, onDone }) {
   const [errorMessage, setErrorMessage] = useState("");
 
   async function handleSubmit(event) {
@@ -206,25 +257,28 @@ function ReviewForm({ appointment, reviewedUserId, onDone }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <Stack direction="horizontal" gap="condensed" align="end" wrap="wrap">
+    <form onSubmit={handleSubmit} className={styles.review}>
+      <p className={styles.reviewTitle}>
+        Como foi a aula com {reviewedName || "essa pessoa"}?
+      </p>
+      <div className={styles.reviewFields}>
         <FormControl>
           <FormControl.Label>Nota</FormControl.Label>
           <Select name="rating" defaultValue="5">
-            <Select.Option value="5">⭐⭐⭐⭐⭐</Select.Option>
-            <Select.Option value="4">⭐⭐⭐⭐</Select.Option>
-            <Select.Option value="3">⭐⭐⭐</Select.Option>
-            <Select.Option value="2">⭐⭐</Select.Option>
-            <Select.Option value="1">⭐</Select.Option>
+            <Select.Option value="5">5 · Excelente</Select.Option>
+            <Select.Option value="4">4 · Boa</Select.Option>
+            <Select.Option value="3">3 · Regular</Select.Option>
+            <Select.Option value="2">2 · Ruim</Select.Option>
+            <Select.Option value="1">1 · Péssima</Select.Option>
           </Select>
         </FormControl>
-        <FormControl>
+        <FormControl className={styles.reviewComment}>
           <FormControl.Label>Comentário</FormControl.Label>
-          <TextInput name="comment" />
+          <TextInput name="comment" placeholder="Opcional" block />
         </FormControl>
-        <Button type="submit">Avaliar</Button>
-      </Stack>
-      {errorMessage && <p style={{ color: "#cf222e" }}>{errorMessage}</p>}
+        <Button type="submit">Enviar avaliação</Button>
+      </div>
+      {errorMessage && <p className={styles.reviewError}>{errorMessage}</p>}
     </form>
   );
 }

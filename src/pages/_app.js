@@ -1,4 +1,6 @@
+import "@primer/primitives/dist/css/primitives.css";
 import "@primer/primitives/dist/css/functional/themes/light.css";
+import "interface/global.css";
 
 import { ThemeProvider, BaseStyles } from "@primer/react";
 

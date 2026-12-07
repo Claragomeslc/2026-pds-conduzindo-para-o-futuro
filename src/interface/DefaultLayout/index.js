@@ -1,7 +1,39 @@
 import Head from "next/head";
-import { PageLayout, Header, Link, Text } from "@primer/react";
+import NextLink from "next/link";
+import { useRouter } from "next/router";
+import { PageLayout, Header, Link } from "@primer/react";
 import styles from "./index.module.css";
 import { callApi, useUser } from "interface/api";
+
+// Logo: "placa" amarela com as iniciais e o nome do site
+function Brand() {
+  return (
+    <NextLink href="/" className={styles.brand}>
+      <span className={styles.brandPlate}>CF</span>
+      <span className={styles.brandName}>
+        Conduzindo <span>para o Futuro</span>
+      </span>
+    </NextLink>
+  );
+}
+
+// Link do menu; fica destacado quando a página dele está aberta
+function NavLink({ href, children }) {
+  const router = useRouter();
+  const isActive = router.pathname.startsWith(href);
+
+  return (
+    <Header.Item>
+      <Header.Link
+        as={NextLink}
+        href={href}
+        className={isActive ? styles.activeLink : styles.link}
+      >
+        {children}
+      </Header.Link>
+    </Header.Item>
+  );
+}
 
 // Menu do topo: muda os links conforme quem está logado
 function Menu() {
@@ -13,44 +45,37 @@ function Menu() {
   }
 
   return (
-    <Header>
+    <Header className={styles.header}>
       <Header.Item full>
-        <Header.Link href="/">Conduzindo Para O Futuro</Header.Link>
+        <Brand />
       </Header.Item>
 
       {!user && (
         <>
+          <NavLink href="/login">Entrar</NavLink>
           <Header.Item>
-            <Header.Link href="/login">Login</Header.Link>
-          </Header.Item>
-          <Header.Item>
-            <Header.Link href="/cadastro">Cadastre-se</Header.Link>
+            <NextLink href="/cadastro" className={styles.signUp}>
+              Criar conta
+            </NextLink>
           </Header.Item>
         </>
       )}
 
       {user && (
         <>
-          <Header.Item>
-            <Header.Link href="/instrutores">Instrutores</Header.Link>
-          </Header.Item>
-          <Header.Item>
-            <Header.Link href="/aulas">Minhas aulas</Header.Link>
-          </Header.Item>
+          <NavLink href="/instrutores">Instrutores</NavLink>
+          <NavLink href="/aulas">Minhas aulas</NavLink>
           {user.role === "instructor" && (
             <>
-              <Header.Item>
-                <Header.Link href="/horarios">Meus horários</Header.Link>
-              </Header.Item>
-              <Header.Item>
-                <Header.Link href="/perfil">Meu perfil</Header.Link>
-              </Header.Item>
+              <NavLink href="/horarios">Meus horários</NavLink>
+              <NavLink href="/perfil">Meu perfil</NavLink>
             </>
           )}
-          <Header.Item>
-            <Header.Link href="#" onClick={logout}>
-              Sair ({user.username})
-            </Header.Link>
+          <Header.Item className={styles.userItem}>
+            <span className={styles.userName}>{user.username}</span>
+            <button type="button" className={styles.logout} onClick={logout}>
+              Sair
+            </button>
           </Header.Item>
         </>
       )}
@@ -69,7 +94,8 @@ export default function DefaultLayout({
   metadata = {},
   contentWidth,
 }) {
-  const extraContentClassName = contentWidthClasses[contentWidth];
+  const extraContentClassName =
+    contentWidthClasses[contentWidth] || styles.content;
 
   return (
     <>
@@ -98,11 +124,25 @@ export default function DefaultLayout({
         </PageLayout.Content>
 
         <PageLayout.Footer divider="line">
-          <Text size="small">
-            © {new Date().getFullYear()} Conduzindo Para O Futuro | Todos os
-            direitos reservados. |{" "}
-            <Link href="/suporte">Fale com o suporte</Link>
-          </Text>
+          <footer className={styles.footer}>
+            <div>
+              <strong>Conduzindo para o Futuro</strong>
+              <p>
+                Projeto de PDS · IFPR Ponta Grossa · {new Date().getFullYear()}
+              </p>
+            </div>
+            <nav className={styles.footerLinks}>
+              <Link as={NextLink} href="/instrutores">
+                Instrutores
+              </Link>
+              <Link as={NextLink} href="/suporte">
+                Suporte
+              </Link>
+              <Link as={NextLink} href="/status">
+                Status do sistema
+              </Link>
+            </nav>
+          </footer>
         </PageLayout.Footer>
       </PageLayout>
     </>
