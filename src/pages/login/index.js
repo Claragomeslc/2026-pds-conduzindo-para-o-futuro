@@ -89,6 +89,10 @@ export default function LoginPage() {
         </form>
 
         <Text>
+          <Link href="/recuperar-senha">Esqueci minha senha</Link>
+        </Text>
+
+        <Text>
           Ainda não tem conta? <Link href="/cadastro">Cadastre-se</Link>
         </Text>
       </Stack>
