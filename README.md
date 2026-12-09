@@ -73,7 +73,7 @@
 | E3 | Fundamentação Teórica | 10% | ✅ feito | `docs/E3-fundamentacao-teorica/` |
 | E4 | Metodologia / Materiais e Métodos | 10% | ✅ feito | `docs/E4-metodologia/` |
 | E5 | Desenvolvimento do Sistema | 30% | ✅ feito | `docs/E5-desenvolvimento/` + `src/` |
-| 📦 | Entrega Final (documento .docx, .pdf e apresentação) | — | ⬜ a fazer | `docs/E6-entrega-final/` |
+| 📦 | Entrega Final (documento .docx, .pdf e apresentação) | — | ✅ a fazer | `docs/E6-entrega-final/` |
 
 > **E6 (Conceito do Orientador, 20%)** é avaliação contínua — não vai para o repositório.
 
